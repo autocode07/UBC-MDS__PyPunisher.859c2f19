@@ -11,7 +11,7 @@ from pypunisher.selection_engines._utils import (get_n_features,
                                                  parse_n_features)
 
 
-class Selection(object):
+class Selection():
     """Forward and Backward Selection Algorithms.
 
     Args:
