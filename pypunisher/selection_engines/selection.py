@@ -42,113 +42,6 @@ class Selection(object):
 
     """
 
-    def __init__(self, model, X_train, y_train,
-                 X_val, y_val, criterion=None, verbose=True):
-        model_check(model)
-        self._model = enforce_use_of_all_cpus(model)
-
-        self._X_train = X_train
-        self._y_train = y_train
-        self._X_val = X_val
-        self._y_val = y_val
-        array_check(self)
-
-        if criterion not in (None, 'aic', 'bic'):
-            raise ValueError("`criterion` must be one of: None, 'aic', 'bic'.")
-
-        self._criterion = criterion
-        self._verbose = verbose
-        self._total_number_of_features = get_n_features(X_train)
-
-    def _fit_and_score(self, S, feature, algorithm):
-        """Fit and score the model
-
-        Args:
-            S : list
-                The list of features as found in `forward`
-                and `backward()`
-            feature : int
-                The feature to add or drop.
-            algorithm : str
-                One of: 'forward', 'backward'.
-
-        Returns : float
-            The score of the model.
-
-        """
-        if algorithm == 'forward':
-            features = S + [feature]
-        else:
-            features = [f for f in S if f != feature] if feature else S
-        self._model.fit(self._X_train[:, features], self._y_train)
-
-        X_val, y_val = self._X_val[:, features], self._y_val
-        if self._criterion == 'aic':
-            # Note: We want to do selection against the validation
-            # data, hence `X_train=X_val` and `y_train=y_val`.
-            score = aic(self._model, X_train=X_val, y_train=y_val)
-        elif self._criterion == 'bic':
-            score = bic(self._model, X_train=X_val, y_train=y_val)
-        else:
-            score = self._model.score(X_val, y_val)
-        return score
-
-    @staticmethod
-    def _do_not_skip(kwargs):
-        """Check for skipping override by looking
-        for `_do_not_skip` in keyword arguments
-        If it is present, the loops in the algorithms
-        will be run to exhaustion.
-
-        Args:
-            kwargs : dict
-                Keyword Args
-
-        Returns:
-            Bool
-                If `_do_not_skip` is not present
-                      or `_do_not_skip` is present and is True.
-                Otherwise, the value of `do_not_skip`
-                      is returned.
-
-        """
-        return kwargs.get('_do_not_skip', True)
-
-    def _forward_break_criteria(self, S, min_change, best_j_score,
-                                j_score_dict, n_features):
-        """Check if `forward()` should break
-
-        Args:
-            S : list
-                The list of features as found in `forward`
-                and `backward()`
-            min_change : int or float, optional
-                The smallest change to be considered significant.
-            best_j_score : float
-                The best score for a given iteration as evolved
-                inside `forward()`.
-            j_score_dict : dict
-                A dictionary of scores in step 1. of `forward()`.
-            n_features : int
-                The `n_features` object as developed inide `forward()`.
-
-        Returns:
-            bool
-                Whether or not `forward()` should halt.
-
-        """
-        # a. Check if the algorithm should halt b/c of features themselves
-        if not len(j_score_dict) or len(S) == self._total_number_of_features:
-            return True
-        # b. Break if the change was too small
-        if isinstance(min_change, (int, float)) and best_j_score < min_change:
-            return True
-        # c. Break if the number of features in S > n_features.
-        elif isinstance(n_features, int) and n_features > len(S):
-            return True
-        else:
-            return False
-
     def forward(self, min_change=0.5, n_features=None, **kwargs):
         """Perform Forward Selection on a Sklearn model.
 
@@ -210,6 +103,113 @@ class Selection(object):
                 break
 
         return S
+
+    @staticmethod
+    def _do_not_skip(kwargs):
+        """Check for skipping override by looking
+        for `_do_not_skip` in keyword arguments
+        If it is present, the loops in the algorithms
+        will be run to exhaustion.
+
+        Args:
+            kwargs : dict
+                Keyword Args
+
+        Returns:
+            Bool
+                If `_do_not_skip` is not present
+                      or `_do_not_skip` is present and is True.
+                Otherwise, the value of `do_not_skip`
+                      is returned.
+
+        """
+        return kwargs.get('_do_not_skip', True)
+
+    def __init__(self, model, X_train, y_train,
+                 X_val, y_val, criterion=None, verbose=True):
+        model_check(model)
+        self._model = enforce_use_of_all_cpus(model)
+
+        self._X_train = X_train
+        self._y_train = y_train
+        self._X_val = X_val
+        self._y_val = y_val
+        array_check(self)
+
+        if criterion not in (None, 'aic', 'bic'):
+            raise ValueError("`criterion` must be one of: None, 'aic', 'bic'.")
+
+        self._criterion = criterion
+        self._verbose = verbose
+        self._total_number_of_features = get_n_features(X_train)
+
+    def _fit_and_score(self, S, feature, algorithm):
+        """Fit and score the model
+
+        Args:
+            S : list
+                The list of features as found in `forward`
+                and `backward()`
+            feature : int
+                The feature to add or drop.
+            algorithm : str
+                One of: 'forward', 'backward'.
+
+        Returns : float
+            The score of the model.
+
+        """
+        if algorithm == 'forward':
+            features = S + [feature]
+        else:
+            features = [f for f in S if f != feature] if feature else S
+        self._model.fit(self._X_train[:, features], self._y_train)
+
+        X_val, y_val = self._X_val[:, features], self._y_val
+        if self._criterion == 'aic':
+            # Note: We want to do selection against the validation
+            # data, hence `X_train=X_val` and `y_train=y_val`.
+            score = aic(self._model, X_train=X_val, y_train=y_val)
+        elif self._criterion == 'bic':
+            score = bic(self._model, X_train=X_val, y_train=y_val)
+        else:
+            score = self._model.score(X_val, y_val)
+        return score
+
+    def _forward_break_criteria(self, S, min_change, best_j_score,
+                                j_score_dict, n_features):
+        """Check if `forward()` should break
+
+        Args:
+            S : list
+                The list of features as found in `forward`
+                and `backward()`
+            min_change : int or float, optional
+                The smallest change to be considered significant.
+            best_j_score : float
+                The best score for a given iteration as evolved
+                inside `forward()`.
+            j_score_dict : dict
+                A dictionary of scores in step 1. of `forward()`.
+            n_features : int
+                The `n_features` object as developed inide `forward()`.
+
+        Returns:
+            bool
+                Whether or not `forward()` should halt.
+
+        """
+        # a. Check if the algorithm should halt b/c of features themselves
+        if not len(j_score_dict) or len(S) == self._total_number_of_features:
+            return True
+        # b. Break if the change was too small
+        if isinstance(min_change, (int, float)) and best_j_score < min_change:
+            return True
+        # c. Break if the number of features in S > n_features.
+        elif isinstance(n_features, int) and n_features > len(S):
+            return True
+        else:
+            return False
 
     def backward(self, n_features=0.5, min_change=None, **kwargs):
         """Perform Backward Selection on a Sklearn model.
