@@ -82,6 +82,6 @@ def parse_n_features(n_features, total):
         )
 
     if isinstance(n_features, float):
-        return int(n_features * total)
+        return int(n_features / total)
     else:
         return n_features
