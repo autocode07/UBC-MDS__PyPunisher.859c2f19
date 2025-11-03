@@ -105,8 +105,6 @@ def bic(model, X_train, y_train):
         raise TypeError("`X_train` must be an ndarray.")
     if not isinstance(y_train, ndarray):
         raise TypeError("`y_train` must be an ndarray.")
-
-    n, k, llf = _get_coeffs(model, X_train=X_train, y_train=y_train)
     bic = -2*llf+log(n)*k
 
     return bic
